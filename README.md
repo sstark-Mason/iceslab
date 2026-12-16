@@ -108,6 +108,8 @@ What a guest sees, and where it's set. Anything not listed is stock Fedora KDE.
 | Dark theme (Fedora's own dark global theme) | `py/etc/xdg/kdeglobals` |
 | Reduced mouse acceleration, flat profile (Dell Universal Receiver mouse) | `py/etc/xdg/kcminputrc` |
 | Konsole: Ctrl+C copies when text is selected (otherwise it interrupts, as usual), Ctrl+V pastes; the stock Ctrl+Shift+C/V still work. Admin accounts get this too | `py/guest-home/.local/share/kxmlgui5/konsole/sessionui.rc` |
+| Fish is the login shell, for admin accounts too. It's set once per account, so a later `chsh` is kept; type `bash` for a one-off | `py/scripts/create_guest_template.sh`, `set_default_shells` in `py/iceslab.py` |
+| Ctrl+Backspace deletes the previous word, in Fish and Bash (and so does Ctrl+H, which Konsole can't tell apart from it) | `py/etc/fish/conf.d/iceslab.fish`, `py/etc/profile.d/iceslab.sh` |
 | Bookmark bar with this station's experiment links | `bookmarks/`, rendered into both browser policies |
 | Firefox: every window is private; no accounts, passwords, form history, telemetry or first-run pages; data cleared on exit; uBlock Origin installed | `py/policies/firefox.json` |
 | Chromium: every window is incognito; no sign-in, sync, passwords, autofill or history | `py/policies/chromium.json` |
