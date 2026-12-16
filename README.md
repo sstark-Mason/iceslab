@@ -16,13 +16,19 @@ reaches every station without touching them.
 
 ## Install a station
 
+In the Fedora installer, set the hostname to `iceslab-<station>`, e.g.
+`iceslab-07`. Then, on the installed system:
+
 ```bash
 sudo dnf install -y git \
 && sudo git clone https://github.com/sstark-mason/iceslab /opt/iceslab \
 && sudo python3 /opt/iceslab/py/iceslab.py install
 ```
 
-You'll be asked for the station ID once; it's stored in `/etc/iceslab/station`.
+You'll be asked for the station ID once, with the number from the hostname as
+the default (`iceslab-07` gives `7`); press Enter to confirm it. It's stored in
+`/etc/iceslab/station`, and only that file is used afterwards: the hostname is
+just a label for people.
 Reboot when the install finishes.
 
 ## Commands
