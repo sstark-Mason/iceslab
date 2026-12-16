@@ -19,6 +19,8 @@ import argparse
 import json
 import logging
 import os
+import re
+import socket
 import subprocess
 import sys
 import tomllib
@@ -95,6 +97,13 @@ def read_station() -> str | None:
         return validate_station(STATION_FILE.read_text())
     except FileNotFoundError:
         return None
+
+
+def station_from_hostname(hostname: str) -> str | None:
+    """Station ID from a hostname like "iceslab-07" -> "7", or None. Leading
+    zeros are dropped because the ID goes into URLs as is (PC7, not PC07)."""
+    match = re.fullmatch(r"iceslab-([0-9]+)", hostname.split(".")[0], re.IGNORECASE)
+    return normalize_station(match[1]) if match else None
 
 
 def prompt_station(default: str | None) -> str:
@@ -418,7 +427,7 @@ def cmd_install(_args) -> None:
     station = read_station()
     if station is None:
         legacy = LEGACY_STATION_FILE.read_text().strip() if LEGACY_STATION_FILE.exists() else None
-        station = prompt_station(legacy)
+        station = prompt_station(legacy or station_from_hostname(socket.gethostname()))
         write_if_changed(STATION_FILE, station + "\n")
     log.info("station ID: %s (stored in %s)", station, STATION_FILE)
 
