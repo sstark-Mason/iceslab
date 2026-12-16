@@ -107,6 +107,7 @@ What a guest sees, and where it's set. Anything not listed is stock Fedora KDE.
 | Audio muted at login | `py/systemd/guest-session-management.service` |
 | Dark theme (Fedora's own dark global theme) | `py/etc/xdg/kdeglobals` |
 | Reduced mouse acceleration, flat profile (Dell Universal Receiver mouse) | `py/etc/xdg/kcminputrc` |
+| Konsole: Ctrl+C copies when text is selected (otherwise it interrupts, as usual), Ctrl+V pastes; the stock Ctrl+Shift+C/V still work. Admin accounts get this too | `py/guest-home/.local/share/kxmlgui5/konsole/sessionui.rc` |
 | Bookmark bar with this station's experiment links | `bookmarks/`, rendered into both browser policies |
 | Firefox: every window is private; no accounts, passwords, form history, telemetry or first-run pages; data cleared on exit; uBlock Origin installed | `py/policies/firefox.json` |
 | Chromium: every window is incognito; no sign-in, sync, passwords, autofill or history | `py/policies/chromium.json` |
@@ -115,8 +116,12 @@ What a guest sees, and where it's set. Anything not listed is stock Fedora KDE.
 | Power off after 20 minutes at the login screen, installing updates first | `py/systemd/iceslab-idle.*`, `iceslab.py idle` |
 
 `apply` copies `py/etc/` into `/etc` and `py/systemd/` into
-`/etc/systemd/system`. It only ever adds or overwrites files there. If you
-delete one from the repo, delete it on the stations too.
+`/etc/systemd/system`, and `py/guest-home/` into the guest home template
+(`/var/lib/iceslab/guest-template`), which the guest gets at the next home
+reset. It only ever adds or overwrites files there. Admin accounts (members of
+`wheel`) also get the files in `py/guest-home/`, but only ones they don't have
+yet, so their own changes are kept and later edits in the repo don't reach
+them. If you delete a file from the repo, delete it on the stations too.
 
 ## Why it's built this way
 
@@ -150,6 +155,10 @@ write code where they don't cover something.
   startup, and a fresh guest home picks them up with no extra step. The theme
   is set as a global theme because Plasma writes the theme's defaults into the
   user's config at login, which would override a color scheme set in `/etc/xdg`.
+- **Konsole shortcuts are a file in the home directory, not a system-wide default.**
+  Konsole has no system-wide way to change just a few shortcuts: a KDE shortcut
+  scheme drops every shortcut it doesn't list, and a system-wide UI file would
+  have to be a full copy, kept in step with each Konsole version.
 - **Power off when idle, not sleep or hibernate.** Stations were once found
   left on and idle for a month. Hibernation isn't available on stock Fedora
   (it needs on-disk swap at least as large as RAM, and Secure Boot off, which

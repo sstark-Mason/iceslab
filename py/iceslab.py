@@ -16,9 +16,11 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import grp
 import json
 import logging
 import os
+import pwd
 import re
 import socket
 import subprocess
@@ -35,6 +37,7 @@ BOOKMARKS_DIR = REPO_DIR / "bookmarks"
 SCRIPTS_DIR = PY_DIR / "scripts"
 UNITS_DIR = PY_DIR / "systemd"
 ETC_FILES_DIR = PY_DIR / "etc"  # mirrored into /etc
+GUEST_HOME_FILES_DIR = PY_DIR / "guest-home"  # copied into the guest template and admin homes
 POLICY_TEMPLATES_DIR = PY_DIR / "policies"
 
 INSTALL_DIR = Path("/opt/iceslab")
@@ -47,6 +50,7 @@ LAST_GOOD_FILE = STATE_DIR / "last-good-bookmarks.json"
 SYSTEMD_DIR = Path("/etc/systemd/system")
 ETC_DIR = Path("/etc")
 GUEST_USER = "guest"  # created by scripts/create_guest_template.sh
+GUEST_TEMPLATE_DIR = Path("/var/lib/iceslab/guest-template")  # restored after every guest session
 GUEST_LINGER_FILE = Path("/var/lib/systemd/linger") / GUEST_USER
 # Timers every station runs; `apply` enables any that aren't, so new ones reach
 # stations that were installed before they existed.
@@ -281,6 +285,28 @@ def ensure_timers_enabled() -> None:
             log.info("enabled %s", timer)
 
 
+def copy_to_admin_homes() -> None:
+    """Give each admin (member of wheel) the files in guest-home/ they don't have
+    yet. Existing files are left alone: these homes are never reset, so they hold
+    the admin's own changes, and Konsole rewrites its shortcut file itself."""
+    for name in grp.getgrnam("wheel").gr_mem:
+        try:
+            user = pwd.getpwnam(name)
+        except KeyError:
+            continue
+        if user.pw_uid < 1000 or not Path(user.pw_dir).is_dir():
+            continue
+        # As the admin, not root: sets the ownership, and can't be led outside
+        # their own files by a symlink in the home.
+        result = subprocess.run(
+            ["runuser", "-u", name, "--", "cp", "-rvT", "--update=none", str(GUEST_HOME_FILES_DIR), user.pw_dir],
+            capture_output=True, text=True, cwd="/")
+        if result.returncode != 0:
+            log.warning("could not copy default settings to %s: %s", user.pw_dir, result.stderr.strip())
+        elif result.stdout:
+            log.info("copied default settings to %s", user.pw_dir)
+
+
 def user_logged_in() -> bool:
     """True if anyone has a session: a desktop login or ssh. The login screen
     itself (class "greeter") and per-user service managers don't count."""
@@ -345,6 +371,13 @@ def cmd_apply(_args) -> None:
 
     for name in sync_tree(ETC_FILES_DIR, ETC_DIR):
         log.info("updated %s", ETC_DIR / name)
+
+    # Reaches the guest at the next home reset, which also fixes the ownership.
+    # Without a template, don't start one: the reset would wipe the home down to it.
+    if GUEST_TEMPLATE_DIR.is_dir():
+        for name in sync_tree(GUEST_HOME_FILES_DIR, GUEST_TEMPLATE_DIR):
+            log.info("updated %s", GUEST_TEMPLATE_DIR / name)
+    copy_to_admin_homes()
 
     for name in sync_units():
         log.info("updated unit %s", name)

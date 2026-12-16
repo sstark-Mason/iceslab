@@ -2,3 +2,5 @@
 .manifest_etag
 manifest.yaml
 __pycache__/
+PR Notes.md
+_Notes/

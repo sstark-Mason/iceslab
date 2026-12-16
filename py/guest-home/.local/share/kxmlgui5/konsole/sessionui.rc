@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<!DOCTYPE gui SYSTEM "kpartgui.dtd">
+<!-- Managed by iceslab (py/guest-home): Konsole copy/paste shortcuts.
+     Ctrl+C copies only while text is selected; otherwise it interrupts the
+     running program as usual. Shortcuts not listed here keep their defaults.
+     Keep version="1": because it's older than Konsole's own file, Konsole takes
+     only the shortcuts from this one and everything else from its own. -->
+<gui name="session" version="1">
+ <ActionProperties scheme="Default">
+  <Action name="edit_copy" shortcut="Ctrl+C; Ctrl+Shift+C"/>
+  <Action name="edit_paste" shortcut="Ctrl+V; Ctrl+Shift+V; Shift+Ins"/>
+ </ActionProperties>
+</gui>
