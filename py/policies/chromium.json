@@ -1,6 +1,6 @@
 {
   "AutoFillEnabled": false,
-  "BuiltInBookmarkBarEnabled": true,
+  "BookmarkBarEnabled": true,
   "IncognitoModeAvailability": 2,
   "ManagedBookmarks": [],
   "PasswordManagerEnabled": false,

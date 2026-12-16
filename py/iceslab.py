@@ -10,7 +10,7 @@ Commands:
   apply     Render bookmarks into the browser policies and sync systemd units (root).
   check     Validate every bookmark file; optionally preview a station's bookmarks.
   status    Show station ID, repo commit and last successful update.
-  idle      Power off after 20 minutes with nobody logged in (root; run by a timer).
+  idle      Power off after 30 minutes with nobody logged in (root; run by a timer).
 """
 
 from __future__ import annotations
@@ -37,6 +37,7 @@ BOOKMARKS_DIR = REPO_DIR / "bookmarks"
 SCRIPTS_DIR = PY_DIR / "scripts"
 UNITS_DIR = PY_DIR / "systemd"
 ETC_FILES_DIR = PY_DIR / "etc"  # mirrored into /etc
+PLASMA_UPDATES_FILES_DIR = PY_DIR / "plasma-updates"  # copied into PLASMA_UPDATES_DIR
 GUEST_HOME_FILES_DIR = PY_DIR / "guest-home"  # copied into the guest template and admin homes
 POLICY_TEMPLATES_DIR = PY_DIR / "policies"
 
@@ -49,6 +50,10 @@ PACKAGES_MARKER = STATE_DIR / "packages-installed"
 LAST_GOOD_FILE = STATE_DIR / "last-good-bookmarks.json"
 SYSTEMD_DIR = Path("/etc/systemd/system")
 ETC_DIR = Path("/etc")
+# Plasma runs each script here once per user profile. It must be this directory:
+# the same path under /usr/local/share hides KDE's own shell package, which
+# leaves the desktop broken.
+PLASMA_UPDATES_DIR = Path("/usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates")
 GUEST_USER = "guest"  # created by scripts/create_guest_template.sh
 GUEST_TEMPLATE_DIR = Path("/var/lib/iceslab/guest-template")  # restored after every guest session
 DEFAULT_SHELL = Path("/usr/bin/fish")
@@ -60,7 +65,7 @@ TIMERS = ("iceslab-update.timer", "iceslab-idle.timer")
 
 # Power off after this long with nobody logged in. Inside a session, KDE does
 # the same after the same time without input (py/etc/xdg/powerdevilrc).
-IDLE_POWEROFF_SEC = 20 * 60
+IDLE_POWEROFF_SEC = 30 * 60
 NO_USER_SINCE_FILE = Path("/run/iceslab/no-user-since")  # /run is cleared at boot
 
 # Browser -> (policy template in the repo, installed policy file)
@@ -407,6 +412,12 @@ def cmd_apply(_args) -> None:
     for name in sync_tree(ETC_FILES_DIR, ETC_DIR):
         log.info("updated %s", ETC_DIR / name)
 
+    if PLASMA_UPDATES_DIR.is_dir():
+        for name in sync_tree(PLASMA_UPDATES_FILES_DIR, PLASMA_UPDATES_DIR):
+            log.info("updated %s", PLASMA_UPDATES_DIR / name)
+    else:
+        log.warning("%s not found; taskbar defaults not installed", PLASMA_UPDATES_DIR)
+
     # Reaches the guest at the next home reset, which also fixes the ownership.
     # Without a template, don't start one: the reset would wipe the home down to it.
     if GUEST_TEMPLATE_DIR.is_dir():
@@ -566,7 +577,7 @@ def main(argv: list[str] | None = None) -> int:
     check.add_argument("--station", action="append", help="preview bookmarks for this station (repeatable)")
     check.set_defaults(func=cmd_check)
     sub.add_parser("status", help="show this station's state").set_defaults(func=cmd_status)
-    sub.add_parser("idle", help="power off if nobody has logged in for 20 minutes").set_defaults(func=cmd_idle)
+    sub.add_parser("idle", help="power off if nobody has logged in for 30 minutes").set_defaults(func=cmd_idle)
 
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,

@@ -22,9 +22,12 @@
         "private_browsing": true
       }
     },
-    "HomePage": "none",
+    "Homepage": {
+      "Locked": true,
+      "StartPage": "none"
+    },
     "ManagedBookmarks": [],
-    "NewTabPage": true,
+    "NewTabPage": false,
     "NoDefaultBookmarks": true,
     "OfferToSaveLogins": false,
     "OfferToSaveLoginsDefault": false,
@@ -34,7 +37,6 @@
     "PrivateBrowsingModeAvailability": 2,
     "SanitizeOnShutdown": true,
     "SkipTermsOfUse": true,
-    "StartPage": "none",
     "UserMessaging": {
       "ExtensionRecommendations": false,
       "FeatureRecommendations": false,

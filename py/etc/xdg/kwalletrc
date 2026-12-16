@@ -1,0 +1,5 @@
+# Managed by iceslab (py/etc/xdg/kwalletrc): system-wide KDE Wallet defaults.
+# Off, so a fresh guest home isn't asked to create a wallet at every login.
+[Wallet]
+Enabled=false
+First Use=false

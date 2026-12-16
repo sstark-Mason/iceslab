@@ -72,16 +72,16 @@ fails if any file is invalid.
 
 Idle stations log out, then power off:
 
-1. **During a session**, after 20 minutes without keyboard or mouse input, the
+1. **During a session**, after 30 minutes without keyboard or mouse input, the
    session is logged out (KDE), which resets the guest home. Only input counts,
    so background jobs like the bookmark refresh, or a playing video, don't keep
    a session open. This applies to admin sessions too.
-2. **At the login screen**, after 20 minutes with nobody logged in
+2. **At the login screen**, after 30 minutes with nobody logged in
    (`iceslab-idle.timer`), the station powers off. Before that, it downloads
    Fedora updates and installs them on the way down, while nobody can log in.
    If there are none, it just powers off. Logs: `journalctl -u iceslab-idle`.
 
-So a station left alone powers off 40 minutes after its last use and updates
+So a station left alone powers off 60 minutes after its last use and updates
 on the way. Only a station that's always switched off by hand from inside a
 session misses updates.
 
@@ -104,21 +104,24 @@ What a guest sees, and where it's set. Anything not listed is stock Fedora KDE.
 |---|---|
 | Passwordless `guest` account (UID 1001); its home is reset to a fresh copy when the session ends | `py/scripts/create_guest_template.sh`, `py/systemd/guest-session-management.service` |
 | Guest can't make the few system-wide changes that would outlive the session: lingering, cron jobs, turning networking off, installing updates or Flatpaks, power profile, login-screen name and picture, next-boot target | `py/etc/polkit-1/rules.d/10-iceslab-guest.rules`, `py/etc/cron.deny` |
-| Audio muted at login | `py/systemd/guest-session-management.service` |
+| Audio at 0% and muted at login | `py/scripts/guest_audio.sh`, run by `py/systemd/guest-session-management.service` |
+| Taskbar pins: System Settings, Dolphin, Firefox, Chromium, Konsole. Set once per account, and only if its pins were never changed. Admin accounts get this too | `py/plasma-updates/iceslab_taskbar.js` |
+| KDE Wallet off, so there's no "create a wallet" popup. Admin accounts get this too | `py/etc/xdg/kwalletrc` |
 | Dark theme (Fedora's own dark global theme) | `py/etc/xdg/kdeglobals` |
 | Reduced mouse acceleration, flat profile (Dell Universal Receiver mouse) | `py/etc/xdg/kcminputrc` |
 | Konsole: Ctrl+C copies when text is selected (otherwise it interrupts, as usual), Ctrl+V pastes; the stock Ctrl+Shift+C/V still work. Admin accounts get this too | `py/guest-home/.local/share/kxmlgui5/konsole/sessionui.rc` |
 | Fish is the login shell, for admin accounts too. It's set once per account, so a later `chsh` is kept; type `bash` for a one-off | `py/scripts/create_guest_template.sh`, `set_default_shells` in `py/iceslab.py` |
 | Ctrl+Backspace deletes the previous word, in Fish and Bash (and so does Ctrl+H, which Konsole can't tell apart from it) | `py/etc/fish/conf.d/iceslab.fish`, `py/etc/profile.d/iceslab.sh` |
 | Bookmark bar with this station's experiment links | `bookmarks/`, rendered into both browser policies |
-| Firefox: every window is private; no accounts, passwords, form history, telemetry or first-run pages; data cleared on exit; uBlock Origin installed | `py/policies/firefox.json` |
+| Firefox: every window is private; no accounts, passwords, form history, telemetry or first-run pages; blank home page and new tabs; data cleared on exit; uBlock Origin installed | `py/policies/firefox.json` |
 | Chromium: every window is incognito; no sign-in, sync, passwords, autofill or history | `py/policies/chromium.json` |
 | Codecs, fonts, drivers and VS Code, installed once at install time | `py/scripts/install_upgrade_packages.sh` |
-| Log out after 20 minutes without input | `py/etc/xdg/powerdevilrc` |
-| Power off after 20 minutes at the login screen, installing updates first | `py/systemd/iceslab-idle.*`, `iceslab.py idle` |
+| Log out after 30 minutes without input | `py/etc/xdg/powerdevilrc` |
+| Power off after 30 minutes at the login screen, installing updates first | `py/systemd/iceslab-idle.*`, `iceslab.py idle` |
 
 `apply` copies `py/etc/` into `/etc` and `py/systemd/` into
-`/etc/systemd/system`, and `py/guest-home/` into the guest home template
+`/etc/systemd/system`, `py/plasma-updates/` into
+Plasma's own update-script directory, and `py/guest-home/` into the guest home template
 (`/var/lib/iceslab/guest-template`), which the guest gets at the next home
 reset. It only ever adds or overwrites files there. Admin accounts (members of
 `wheel`) also get the files in `py/guest-home/`, but only ones they don't have
@@ -157,6 +160,11 @@ write code where they don't cover something.
   startup, and a fresh guest home picks them up with no extra step. The theme
   is set as a global theme because Plasma writes the theme's defaults into the
   user's config at login, which would override a color scheme set in `/etc/xdg`.
+- **Taskbar pins are a Plasma update script.** Plasma runs it once per profile,
+  after creating the stock panel, so there's no copy of KDE's panel layout to
+  keep in step. It sits next to KDE's own scripts in `/usr/share/plasma`,
+  because the same path under `/usr/local/share` hides KDE's shell package and
+  breaks the desktop.
 - **Konsole shortcuts are a file in the home directory, not a system-wide default.**
   Konsole has no system-wide way to change just a few shortcuts: a KDE shortcut
   scheme drops every shortcut it doesn't list, and a system-wide UI file would
@@ -170,7 +178,7 @@ write code where they don't cover something.
   away still logged in. Powering off from inside a session would skip the
   update step, which only runs at the login screen. Logging out also resets
   the guest home right away.
-- **20 minutes is generous on purpose.** Participants can sit on an oTree wait
+- **30 minutes is generous on purpose.** Participants can sit on an oTree wait
   page without touching the mouse; a short limit would log them out
   mid-experiment. If an experiment has longer stretches without input (e.g.
   watching a video), raise `RunScriptIdleTimeoutSec` in
