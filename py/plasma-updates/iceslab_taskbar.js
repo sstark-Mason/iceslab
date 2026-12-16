@@ -4,10 +4,10 @@
 // name, so admins only get a later edit if the file is renamed.
 var iceslabLaunchers = [
     "applications:systemsettings.desktop",
+    "applications:org.kde.konsole.desktop",
     "preferred://filemanager",
     "applications:org.mozilla.firefox.desktop",
     "applications:chromium-browser.desktop",
-    "applications:org.kde.konsole.desktop",
 ];
 
 panels().forEach(function (panel) {

@@ -108,7 +108,7 @@ What a guest sees, and where it's set. Anything not listed is stock Fedora KDE.
 | Taskbar pins: System Settings, Dolphin, Firefox, Chromium, Konsole. Set once per account, and only if its pins were never changed. Admin accounts get this too | `py/plasma-updates/iceslab_taskbar.js` |
 | KDE Wallet off, so there's no "create a wallet" popup. Admin accounts get this too | `py/etc/xdg/kwalletrc` |
 | Dark theme (Fedora's own dark global theme) | `py/etc/xdg/kdeglobals` |
-| Reduced mouse acceleration, flat profile (Dell Universal Receiver mouse) | `py/etc/xdg/kcminputrc` |
+| Mouse acceleration off (flat profile), slightly reduced speed. Admin accounts get this too | `py/etc/xdg/kcminputrc` |
 | Konsole: Ctrl+C copies when text is selected (otherwise it interrupts, as usual), Ctrl+V pastes; the stock Ctrl+Shift+C/V still work. Admin accounts get this too | `py/guest-home/.local/share/kxmlgui5/konsole/sessionui.rc` |
 | Fish is the login shell, for admin accounts too. It's set once per account, so a later `chsh` is kept; type `bash` for a one-off | `py/scripts/create_guest_template.sh`, `set_default_shells` in `py/iceslab.py` |
 | Ctrl+Backspace deletes the previous word, in Fish and Bash (and so does Ctrl+H, which Konsole can't tell apart from it) | `py/etc/fish/conf.d/iceslab.fish`, `py/etc/profile.d/iceslab.sh` |
