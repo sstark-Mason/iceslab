@@ -1,8 +1,10 @@
 # Managed by iceslab (py/etc/xdg/kcminputrc): system-wide mouse defaults.
+# Profile 1 is flat (no acceleration); PointerAcceleration is the speed (-1 to 1).
 [Libinput][16700][9492][Dell Computer Corp Dell Universal Receiver Mouse]
 PointerAcceleration=-0.200
 PointerAccelerationProfile=1
 
-[Mouse]
+# Any other mouse
+[Libinput][Defaults][Pointer]
 PointerAcceleration=-0.200
 PointerAccelerationProfile=1

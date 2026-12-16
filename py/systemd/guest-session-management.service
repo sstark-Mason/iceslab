@@ -14,14 +14,16 @@ Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus
 Environment=HOME=/home/guest
 
 # Session setup. The "-" prefix keeps a failing tweak from failing the unit,
-# which would otherwise skip the reset below.
-ExecStart=-/usr/bin/wpctl set-mute @DEFAULT_AUDIO_SINK@ 1
+# and the script gives up after 60 seconds if there is no audio device.
+ExecStart=-/usr/bin/bash /opt/iceslab/py/scripts/guest_audio.sh
 # Theme and mouse settings are system-wide defaults in py/etc/xdg.
 
-# Reset the guest home when the session ends ("+" runs these as root)
-ExecStop=+/usr/bin/rsync -a --delete /var/lib/iceslab/guest-template/ /home/guest/
-ExecStop=+/usr/bin/chown -R guest:guest /home/guest
-ExecStop=+/usr/sbin/restorecon -R /home/guest
+# Reset the guest home when the session ends ("+" runs these as root).
+# ExecStopPost, not ExecStop: it also runs if the guest logs out while the
+# setup above is still waiting.
+ExecStopPost=+/usr/bin/rsync -a --delete /var/lib/iceslab/guest-template/ /home/guest/
+ExecStopPost=+/usr/bin/chown -R guest:guest /home/guest
+ExecStopPost=+/usr/sbin/restorecon -R /home/guest
 
 [Install]
 WantedBy=user@1001.service

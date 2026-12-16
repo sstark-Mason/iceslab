@@ -1,5 +1,5 @@
 [Unit]
-Description=iceslab: power off after 20 minutes at the login screen, installing updates first
+Description=iceslab: power off after 30 minutes at the login screen, installing updates first
 After=network-online.target
 
 [Service]
