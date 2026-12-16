@@ -51,6 +51,8 @@ SYSTEMD_DIR = Path("/etc/systemd/system")
 ETC_DIR = Path("/etc")
 GUEST_USER = "guest"  # created by scripts/create_guest_template.sh
 GUEST_TEMPLATE_DIR = Path("/var/lib/iceslab/guest-template")  # restored after every guest session
+DEFAULT_SHELL = Path("/usr/bin/fish")
+SHELL_SET_DIR = STATE_DIR / "default-shell-set"  # one empty file per account already switched
 GUEST_LINGER_FILE = Path("/var/lib/systemd/linger") / GUEST_USER
 # Timers every station runs; `apply` enables any that aren't, so new ones reach
 # stations that were installed before they existed.
@@ -285,21 +287,54 @@ def ensure_timers_enabled() -> None:
             log.info("enabled %s", timer)
 
 
-def copy_to_admin_homes() -> None:
-    """Give each admin (member of wheel) the files in guest-home/ they don't have
-    yet. Existing files are left alone: these homes are never reset, so they hold
-    the admin's own changes, and Konsole rewrites its shortcut file itself."""
+def admin_users() -> list[pwd.struct_passwd]:
+    """Members of wheel that are regular accounts with a home directory."""
+    users = []
     for name in grp.getgrnam("wheel").gr_mem:
         try:
             user = pwd.getpwnam(name)
         except KeyError:
             continue
-        if user.pw_uid < 1000 or not Path(user.pw_dir).is_dir():
+        if user.pw_uid >= 1000 and Path(user.pw_dir).is_dir():
+            users.append(user)
+    return users
+
+
+def set_default_shells() -> None:
+    """Switch the guest and each admin to DEFAULT_SHELL, once per account, so a
+    later `chsh` isn't undone by the next update."""
+    if not os.access(DEFAULT_SHELL, os.X_OK):
+        log.warning("%s is not installed; login shells left alone", DEFAULT_SHELL)
+        return
+    users = admin_users()
+    try:
+        users.append(pwd.getpwnam(GUEST_USER))
+    except KeyError:
+        pass
+    for user in users:
+        marker = SHELL_SET_DIR / user.pw_name
+        if marker.exists():
             continue
+        if user.pw_shell != str(DEFAULT_SHELL):
+            result = subprocess.run(["usermod", "-s", str(DEFAULT_SHELL), user.pw_name],
+                                    capture_output=True, text=True)
+            if result.returncode != 0:
+                log.warning("could not set the login shell of %s: %s", user.pw_name, result.stderr.strip())
+                continue
+            log.info("set the login shell of %s to %s", user.pw_name, DEFAULT_SHELL)
+        SHELL_SET_DIR.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+
+
+def copy_to_admin_homes() -> None:
+    """Give each admin (member of wheel) the files in guest-home/ they don't have
+    yet. Existing files are left alone: these homes are never reset, so they hold
+    the admin's own changes, and Konsole rewrites its shortcut file itself."""
+    for user in admin_users():
         # As the admin, not root: sets the ownership, and can't be led outside
         # their own files by a symlink in the home.
         result = subprocess.run(
-            ["runuser", "-u", name, "--", "cp", "-rvT", "--update=none", str(GUEST_HOME_FILES_DIR), user.pw_dir],
+            ["runuser", "-u", user.pw_name, "--", "cp", "-rvT", "--update=none", str(GUEST_HOME_FILES_DIR), user.pw_dir],
             capture_output=True, text=True, cwd="/")
         if result.returncode != 0:
             log.warning("could not copy default settings to %s: %s", user.pw_dir, result.stderr.strip())
@@ -378,6 +413,7 @@ def cmd_apply(_args) -> None:
         for name in sync_tree(GUEST_HOME_FILES_DIR, GUEST_TEMPLATE_DIR):
             log.info("updated %s", GUEST_TEMPLATE_DIR / name)
     copy_to_admin_homes()
+    set_default_shells()
 
     for name in sync_units():
         log.info("updated unit %s", name)
